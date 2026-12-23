@@ -1,0 +1,6 @@
+{
+  "name": "@dv/config",
+  "private": true,
+  "type": "module",
+  "exports": "./brand.json"
+}

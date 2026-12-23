@@ -1,0 +1,930 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DramaVerse API",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "guestToken": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "operatorToken": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "billingWebhook": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Process liveness",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "MongoDB readiness",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "503": {
+            "description": "Database offline"
+          }
+        }
+      }
+    },
+    "/dramas": {
+      "get": {
+        "summary": "Published series by page, up to 24 records",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/dramas/{slug}": {
+      "get": {
+        "summary": "Series and ordered published episodes",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "404": {
+            "description": "Unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/home": {
+      "get": {
+        "summary": "Active editorial collections in display order",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/guest": {
+      "post": {
+        "summary": "Create anonymous wallet and return its bearer credential",
+        "responses": {
+          "201": {
+            "description": "Credential issued"
+          },
+          "429": {
+            "description": "Guest creation limit"
+          }
+        }
+      }
+    },
+    "/wallet": {
+      "get": {
+        "summary": "Read balances and latest 50 ledger entries",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Invalid credential"
+          }
+        },
+        "security": [
+          {
+            "guestToken": []
+          }
+        ]
+      }
+    },
+    "/wallet/check-in": {
+      "post": {
+        "summary": "Claim daily earned coins once in UTC",
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "404": {
+            "description": "Unavailable"
+          }
+        },
+        "security": [
+          {
+            "guestToken": []
+          }
+        ]
+      }
+    },
+    "/episodes/{id}/unlock": {
+      "post": {
+        "summary": "Atomically debit wallet and unlock a coin episode",
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "402": {
+            "description": "Insufficient balance"
+          },
+          "403": {
+            "description": "Restricted"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "409": {
+            "description": "Conflicting resource state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "guestToken": []
+          }
+        ]
+      }
+    },
+    "/episodes/{id}/play": {
+      "post": {
+        "summary": "Authorize playback and sign a short-lived HLS URL",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "403": {
+            "description": "Locked or territorially restricted"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "guestToken": []
+          }
+        ]
+      }
+    },
+    "/admin/library": {
+      "get": {
+        "summary": "Read latest series and episode entries",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Invalid credential"
+          }
+        },
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ]
+      }
+    },
+    "/admin/dramas": {
+      "post": {
+        "summary": "Create a draft series",
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "409": {
+            "description": "Conflicting resource state"
+          }
+        },
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "synopsis": {
+                    "type": "string"
+                  },
+                  "poster": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "genres": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "cast": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "director": {
+                    "type": "string"
+                  },
+                  "featured": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "slug",
+                  "synopsis",
+                  "poster",
+                  "genres",
+                  "language"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/episodes": {
+      "post": {
+        "summary": "Create a season episode draft",
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "409": {
+            "description": "Conflicting resource state"
+          }
+        },
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "drama": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "season": {
+                    "type": "integer"
+                  },
+                  "number": {
+                    "type": "integer"
+                  },
+                  "releaseAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "countries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "price": {
+                    "type": "integer"
+                  },
+                  "access": {
+                    "enum": [
+                      "free",
+                      "coins",
+                      "ad",
+                      "vip"
+                    ]
+                  }
+                },
+                "required": [
+                  "drama",
+                  "title",
+                  "season",
+                  "number",
+                  "releaseAt"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/episodes/{id}/upload": {
+      "post": {
+        "summary": "Allocate an authorized Mux upload endpoint",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "409": {
+            "description": "Conflicting resource state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ]
+      }
+    },
+    "/admin/episodes/{id}/sync": {
+      "post": {
+        "summary": "Read current state from Mux",
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ]
+      }
+    },
+    "/admin/{kind}/{id}/publication": {
+      "post": {
+        "summary": "Publish or unpublish a drama or episode",
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "409": {
+            "description": "Conflicting resource state"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "publish": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "publish"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/collections": {
+      "get": {
+        "summary": "Read studio collections",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Invalid credential"
+          }
+        },
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a curated collection",
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "slugs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "languages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "startsAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "sponsored": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "position",
+                  "enabled",
+                  "slugs",
+                  "languages",
+                  "startsAt",
+                  "endsAt",
+                  "sponsored"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/collections/{id}": {
+      "post": {
+        "summary": "Replace collection settings and ordering",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "404": {
+            "description": "Unavailable"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "operatorToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "slugs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "languages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "startsAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "sponsored": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "position",
+                  "enabled",
+                  "slugs",
+                  "languages",
+                  "startsAt",
+                  "endsAt",
+                  "sponsored"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/mux": {
+      "post": {
+        "summary": "Verify raw Mux event and reconcile referenced episode",
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "401": {
+            "description": "Invalid credential"
+          }
+        },
+        "parameters": [
+          {
+            "name": "mux-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity": {
+      "get": {
+        "summary": "Session state and email feature availability",
+        "responses": {
+          "200": {
+            "description": "Identity state"
+          }
+        }
+      }
+    },
+    "/identity/request": {
+      "post": {
+        "summary": "Send a wallet-bound single-use email code",
+        "responses": {
+          "202": {
+            "description": "Accepted by email provider"
+          },
+          "401": {
+            "description": "No wallet"
+          },
+          "409": {
+            "description": "Already linked"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Email unavailable"
+          }
+        },
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/verify": {
+      "post": {
+        "summary": "Verify code and issue a 30-day device credential",
+        "responses": {
+          "200": {
+            "description": "Session issued"
+          },
+          "401": {
+            "description": "Invalid code or wallet"
+          },
+          "409": {
+            "description": "Funded guest requires reconciliation"
+          }
+        },
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/logout": {
+      "post": {
+        "summary": "Revoke current or all email-account sessions",
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "401": {
+            "description": "Invalid session"
+          }
+        },
+        "security": [
+          {
+            "guestToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership": {
+      "get": {
+        "summary": "Get membership status and recent provider events for the current account",
+        "responses": {
+          "200": {
+            "description": "Status"
+          },
+          "500": {
+            "description": "Provider unavailable"
+          }
+        },
+        "security": [
+          {
+            "guestToken": []
+          }
+        ]
+      }
+    },
+    "/webhooks/revenuecat": {
+      "post": {
+        "summary": "Authenticate and deduplicate RevenueCat event notifications",
+        "responses": {
+          "204": {
+            "description": "Acknowledged"
+          },
+          "401": {
+            "description": "Webhook authorization failed"
+          },
+          "400": {
+            "description": "Invalid event"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "billingWebhook": []
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "dramaverse",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "api": "node --env-file-if-exists=.env apps/api/src/main.ts",
+    "worker": "node --env-file-if-exists=.env apps/worker/src/main.ts",
+    "web": "npm run dev -w @dv/web",
+    "admin": "npm run dev -w @dv/admin",
+    "mobile": "npm start -w @dv/mobile",
+    "check": "tsc -p tsconfig.api.json && tsc -p apps/mobile",
+    "test:db": "node --test tests/integration/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25"
+  }
+}

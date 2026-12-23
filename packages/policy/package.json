@@ -1,0 +1,6 @@
+{
+  "name": "@dv/policy",
+  "private": true,
+  "type": "module",
+  "exports": "./access.ts"
+}

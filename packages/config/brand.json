@@ -1,0 +1,15 @@
+{
+  "name": "DramaVerse",
+  "accent": "#ca2549",
+  "background": "#100e12",
+  "foreground": "#fff9fa",
+  "muted": "#c5bac1",
+  "radius": 12,
+  "domain": "",
+  "supportEmail": "",
+  "logoUrl": "",
+  "slug": "dramaverse",
+  "scheme": "dramaverse",
+  "iosBundleId": "app.dramaverse.viewer",
+  "androidPackage": "app.dramaverse.viewer"
+}

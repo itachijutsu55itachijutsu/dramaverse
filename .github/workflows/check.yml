@@ -1,0 +1,22 @@
+name: Verify DramaVerse
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: docker compose up -d --wait
+      - run: npm run test:db
+        env:
+          TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=dv
+      - run: npm run build -w @dv/web
+      - run: npm run build -w @dv/admin
+      - run: npx expo export --platform android --platform ios
+        working-directory: apps/mobile
