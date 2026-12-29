@@ -2,8 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { Collections } from "./collections";
 import { Bulk } from "./bulk";
+import { SeriesRow, type SeriesFull } from "./manage";
 import { createUpload } from "@mux/upchunk";
-type Series = { _id: string; title: string; published: boolean };
+type Series = SeriesFull;
 type Episode = {
   _id: string;
   title: string;
@@ -143,20 +144,7 @@ export default function Studio() {
           </form>
           <h2>Series</h2>
           {series.map((d) => (
-            <div className="episode" key={d._id}>
-              {d.title}　
-              <button
-                onClick={() =>
-                  void run(() =>
-                    call("dramas/" + d._id + "/publication", {
-                      publish: !d.published,
-                    }),
-                  )
-                }
-              >
-                {d.published ? "Unpublish" : "Publish"}
-              </button>
-            </div>
+            <SeriesRow key={d._id} d={d} call={call} run={run} />
           ))}
           {series.length > 0 && (
             <>
@@ -283,6 +271,24 @@ export default function Studio() {
                   {ep.publication === "published"
                     ? "Unpublish episode"
                     : "Publish episode"}
+                </button>
+              )}{" "}
+              {ep.publication === "published" ? (
+                <small>Unpublish before deleting</small>
+              ) : (
+                <button
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Delete this episode and its video permanently?",
+                      )
+                    )
+                      void run(async () => {
+                        await call("episodes/" + ep._id + "/delete", {});
+                      });
+                  }}
+                >
+                  Delete
                 </button>
               )}
             </section>
