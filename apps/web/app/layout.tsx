@@ -5,6 +5,12 @@ import "./style.css";
 export const metadata = {
   title: { default: brand.name, template: "%s · " + brand.name },
   description: "Discover and watch short drama series.",
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: brand.name, statusBarStyle: "black-translucent" as const },
+};
+export const viewport = {
+  themeColor: brand.background,
+  viewportFit: "cover" as const,
 };
 const cut = brand.name.search(/[A-Z][a-z]*$/);
 const nameStart = cut > 0 ? brand.name.slice(0, cut) : brand.name;
