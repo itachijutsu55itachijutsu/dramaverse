@@ -200,7 +200,7 @@ export function makeApp() {
       episodes: await Episode.find()
         .select("-playbackId")
         .sort({ createdAt: -1 })
-        .limit(200),
+        .limit(1000),
     }),
   );
   app.post("/admin/dramas", async (req, res) =>
@@ -249,6 +249,37 @@ export function makeApp() {
     await reconcile(id.parse(req.params.id));
     res.sendStatus(204);
   });
+  const dramaEdit = dramaInput.omit({ slug: true }).partial();
+  app.post("/admin/dramas/:id/update", async (req, res) => {
+    const r = await Drama.updateOne(
+      { _id: id.parse(req.params.id) },
+      dramaEdit.parse(req.body),
+    );
+    res.sendStatus(r.matchedCount ? 204 : 404);
+  });
+  app.post("/admin/dramas/:id/delete", async (req, res) => {
+    const key = id.parse(req.params.id);
+    if (await Episode.exists({ drama: key })) return void res.sendStatus(409);
+    const r = await Drama.deleteOne({ _id: key });
+    res.sendStatus(r.deletedCount ? 204 : 404);
+  });
+  app.post("/admin/episodes/:id/delete", async (req, res) => {
+    const key = id.parse(req.params.id);
+    // Only unpublished episodes can be deleted.
+    if (!(await Episode.exists({ _id: key, publication: "draft" })))
+      return void res.sendStatus(409);
+    await reconcile(key).catch(() => {});
+    const ep = await Episode.findById(key);
+    if (!ep) return void res.sendStatus(404);
+    try {
+      if (ep.assetId) await mux().video.assets.delete(ep.assetId);
+      else if (ep.uploadId) await mux().video.uploads.cancel(ep.uploadId);
+    } catch (e) {
+      if ((e as { status?: number }).status !== 404) throw e;
+    }
+    await Episode.deleteOne({ _id: key });
+    res.sendStatus(204);
+  });
   app.post("/admin/:kind/:id/publication", async (req, res) => {
     const publish = z.boolean().parse(req.body.publish);
     const key = id.parse(req.params.id);
@@ -279,7 +310,7 @@ export function makeApp() {
         return void res.status(409).json({ error: "Already exists" });
       if (err.status === 400 || err.status === 413)
         return void res.sendStatus(err.status);
-            log.error({ errorType: err.name, detail: err.message }, "Request failed");
+      log.error({ errorType: err.name, detail: err.message }, "Request failed");
       res.status(500).json({ error: "Request failed" });
     },
   );
